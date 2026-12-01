@@ -1,0 +1,88 @@
+# Checks pushes to master and pull requests, proves that the build is
+# reproducible on a second machine, and publishes a GitHub release for v* tags.
+name: Build
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Format, vet and test
+        run: make check
+      - name: Build
+        id: build
+        run: |
+          make build
+          echo "sha256=$(sha256sum fb_recover_keys | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  # Builds the same commit on a different CPU architecture. The binary has to
+  # be identical to the one from the build job.
+  reproduce:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build
+        run: make build
+      - name: Check the binary matches the build job
+        env:
+          EXPECTED: ${{ needs.build.outputs.sha256 }}
+        run: echo "$EXPECTED  fb_recover_keys" | sha256sum --check
+
+  # Builds once more on a fresh runner, checks the binary again and publishes
+  # it. Only this job gets write access.
+  release:
+    needs: [build, reproduce]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build
+        run: make build
+      - name: Check the binary matches the build job
+        env:
+          EXPECTED: ${{ needs.build.outputs.sha256 }}
+        run: echo "$EXPECTED  fb_recover_keys" | sha256sum --check
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" fb_recover_keys \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Built three times by CI, on x86-64 and arm64 runners, with identical results. To reproduce it, run \`git checkout $GITHUB_REF_NAME && make\`. The printed sha256 should match the digest of the fb_recover_keys asset below."
