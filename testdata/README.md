@@ -19,3 +19,18 @@ Copied unchanged from `test/` in
 | `backup_with_two_custom_chaincode.zip` | `priv2.pem` | `Thefireblocks1!` | |
 | `json_share.zip` | `priv.pem` | `Fireblocks1!` | |
 | `backup_with_master_key.zip` | `priv_ncw.pem` | `2#0Iw0Qov@&QP09p` | `SECRET` |
+
+## Encrypted PKCS#8 keys
+
+`pkcs8/` holds `priv2.pem` encrypted with the passphrase `Pkcs8Key1!` by
+OpenSSL 3.0.13. Each file was made with
+`openssl pkcs8 -topk8 -in priv2.pem -out pkcs8/FILE` and these options:
+
+| File | Options |
+|---|---|
+| `aes256-sha256.pem` | none, this is OpenSSL's default |
+| `aes128-sha224.pem` | `-v2 aes-128-cbc -v2prf hmacWithSHA224` |
+| `aes192-sha384.pem` | `-v2 aes-192-cbc -v2prf hmacWithSHA384` |
+| `aes256-sha512.pem` | `-v2 aes-256-cbc -v2prf hmacWithSHA512` |
+| `des3-sha1.pem` | `-v2 des3 -v2prf hmacWithSHA1` |
+| `scrypt.pem` | `-scrypt`, which the tool does not support and has to report |
