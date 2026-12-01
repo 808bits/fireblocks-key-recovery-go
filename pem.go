@@ -99,8 +99,9 @@ var (
 // writes PBES2 with PBKDF2 and AES-256-CBC by default.
 const convertHint = "convert the key with: openssl pkcs8 -topk8 -in KEY.pem -out NEW.pem"
 
-// maxPBKDF2Iterations stops a malformed key file from stalling the tool.
-const maxPBKDF2Iterations = 10_000_000
+// maxPBKDF2Iterations stops a malformed key file from stalling the tool. It
+// is a variable so that the fuzz test can lower it.
+var maxPBKDF2Iterations = 10_000_000
 
 type encryptedPrivateKeyInfo struct {
 	Algorithm     pkix.AlgorithmIdentifier
