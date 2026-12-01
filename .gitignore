@@ -1,0 +1,4 @@
+/fb_recover_keys
+/fireblocks-key-recovery-go
+*.test
+*.out
