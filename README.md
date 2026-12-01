@@ -24,6 +24,11 @@ gets an environment of its own. This tool is about 1,400 lines of Go with four
 small dependencies. It builds into one static binary, and anyone can rebuild a
 release from source and get the same bytes.
 
+The background is in the article
+[A reproducible Fireblocks recovery check that leaves a signed proof](https://808bits.com/articles/fireblocks-key-recovery-go-reproducible-build/):
+what the signature proves, and what a single-file build of the Python tool
+packs on five different build machines.
+
 ## Usage
 
 ```
