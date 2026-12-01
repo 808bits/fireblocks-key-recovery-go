@@ -207,3 +207,38 @@ func TestRecoveryErrors(t *testing.T) {
 		t.Errorf("wrong recovery key: got %v, want %v", err, ErrIncorrectRSAKey)
 	}
 }
+
+// backup_mobile_rsa.zip is backup_new.zip with the mobile shares re-encrypted
+// with the mobile RSA key mobile_priv_enc.pem, so the keys are the same.
+func TestRecoveryWithMobileRSAKey(t *testing.T) {
+	var want map[string]expectedKey
+	for _, tc := range recoveryCases {
+		if tc.zip == "backup_new.zip" {
+			want = tc.keys
+		}
+	}
+	backup := filepath.Join(testDir, "backup_mobile_rsa.zip")
+	recoveryKey := loadTestKey(t, "priv2.pem", "")
+	mobileKey := loadTestKey(t, "mobile_priv_enc.pem", "MobileKey1!")
+
+	keys, err := RestoreKeys(backup, recoveryKey, MobileShareKey{RSAKey: mobileKey})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(keys) != len(want) {
+		t.Fatalf("recovered %d keys, want %d", len(keys), len(want))
+	}
+	for _, k := range keys {
+		if !k.Verified() {
+			t.Fatalf("%s: public key mismatch", k.Algorithm)
+		}
+		checkKey(t, k, want[k.Algorithm])
+	}
+
+	if _, err := parseRSAKey(readTestFile(t, "mobile_priv_enc.pem"), fixedPass("wrong")); err == nil {
+		t.Error("mobile key loaded with a wrong passphrase")
+	}
+	if _, err := RestoreKeys(backup, recoveryKey, MobileShareKey{RSAKey: recoveryKey}); !errors.Is(err, ErrMobileRSADecrypt) {
+		t.Errorf("wrong mobile RSA key: got %v, want %v", err, ErrMobileRSADecrypt)
+	}
+}

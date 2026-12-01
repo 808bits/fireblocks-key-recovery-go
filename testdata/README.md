@@ -34,3 +34,12 @@ OpenSSL 3.0.13. Each file was made with
 | `aes256-sha512.pem` | `-v2 aes-256-cbc -v2prf hmacWithSHA512` |
 | `des3-sha1.pem` | `-v2 des3 -v2prf hmacWithSHA1` |
 | `scrypt.pem` | `-scrypt`, which the tool does not support and has to report |
+
+## Mobile RSA key
+
+`backup_mobile_rsa.zip` is `backup_new.zip` with its two mobile shares
+decrypted with the passphrase `Thefireblocks1!` and encrypted again with the
+mobile RSA key `mobile_priv_enc.pem` (RSA-OAEP with SHA-256). All other
+entries are unchanged, so it recovers the same keys as `backup_new.zip`.
+`mobile_priv_enc.pem` is a 2048-bit key made with
+`openssl genrsa -traditional -aes256`. Its passphrase is `MobileKey1!`.
